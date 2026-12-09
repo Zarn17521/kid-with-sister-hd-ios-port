@@ -11,6 +11,13 @@ jobs:
     runs-on: macos-14
     timeout-minutes: 360
     steps:
+      - name: Require a private repository for game-code artifacts
+        run: |
+          if [ "${{ github.event.repository.private }}" != "true" ]; then
+            echo "::error::This repository is public. The built IPA contains recompiled game code; make the repository private before running this workflow."
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@v4
 
