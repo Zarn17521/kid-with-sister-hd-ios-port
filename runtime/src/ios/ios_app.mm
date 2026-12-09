@@ -149,7 +149,8 @@ void load_env_file(const std::string& path) {
     [root addSubview:self.controls];
 
     // GamePad layout of the last run
-    id savedDrcMode = [NSUserDefaults.standardUserDefaults objectForKey:@"drcMode"];\n    g_drc_mode = savedDrcMode ? (int)[savedDrcMode integerValue] % 4 : 3;
+    id savedDrcMode = [NSUserDefaults.standardUserDefaults objectForKey:@"drcMode"];
+    g_drc_mode = savedDrcMode ? (int)[savedDrcMode integerValue] % 4 : 3;
 }
 
 - (void)setDrcMode:(int)m {
