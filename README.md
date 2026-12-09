@@ -144,7 +144,7 @@ The game pauses while the menu is open. Every setting is remembered.
 
 | Setting | |
 |---|---|
-| GamePad screen | Inset, full screen or hidden |
+| GamePad screen | Inset, full screen, hidden or Wii U dual-screen landscape |
 | Edit layout | The ✎ layout editor |
 | Button size, Opacity | The touch controls' size and opacity |
 | Camera speed, Camera, Camera stick | How fast swipes turn the camera; swipes 1:1 or as a stick; the fixed camera stick on or off |
