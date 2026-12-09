@@ -1,0 +1,70 @@
+name: Build Wind Waker HD iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build dependencies
+        run: |
+          brew install cmake
+          python -m pip install --upgrade pip
+          python -m pip install pycryptodome gdown
+
+      - name: Download private game archive from Drive
+        env:
+          WWHD_GOOGLE_DRIVE_URL: ${{ secrets.WWHD_GOOGLE_DRIVE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WWHD_GOOGLE_DRIVE_URL:-}" ]; then
+            echo "::error::Missing repository secret WWHD_GOOGLE_DRIVE_URL"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/wwhd-input"
+          gdown --fuzzy "$WWHD_GOOGLE_DRIVE_URL" -O "$RUNNER_TEMP/wwhd-input/game.zip"
+          test -s "$RUNNER_TEMP/wwhd-input/game.zip"
+          unzip -q "$RUNNER_TEMP/wwhd-input/game.zip" -d "$RUNNER_TEMP/wwhd-input/extracted"
+
+      - name: Validate extracted game layout
+        id: game
+        run: |
+          set -euo pipefail
+          RPX="$(find "$RUNNER_TEMP/wwhd-input/extracted" -type f -path '*/code/cking.rpx' -print -quit)"
+          if [ -z "$RPX" ]; then
+            echo "::error::ZIP must contain a folder with code/cking.rpx, content/, and meta/."
+            find "$RUNNER_TEMP/wwhd-input/extracted" -maxdepth 3 -type d | head -80
+            exit 1
+          fi
+          GAME_DIR="${RPX%/code/cking.rpx}"
+          test -d "$GAME_DIR/content"
+          test -d "$GAME_DIR/meta"
+          echo "game_dir=$GAME_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Build unsigned IPA
+        env:
+          GAME_DIR: ${{ steps.game.outputs.game_dir }}
+        run: |
+          set -euo pipefail
+          tools/ios/build-ipa.sh --game "$GAME_DIR" --cpu apple-a16 --bundle-id org.wwhdrecomp.ios
+
+      - name: Upload IPA (private workflow artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: WindWakerHD-iOS-IPA
+          path: build/ios/WindWakerHD.ipa
+          if-no-files-found: error
+          retention-days: 1
