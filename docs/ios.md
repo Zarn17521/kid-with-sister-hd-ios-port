@@ -50,7 +50,7 @@ the app's folder in the Files app (On My iPhone > Wind Waker HD) or in Finder in
   spin attack, dodge), shown once Link has a sword. During scenes the game lets you skip, only a
   Skip button shows, and a tap elsewhere is A. While a game controller is connected, only ≡ and ✎
   stay (`WWHD_TOUCH_ALWAYS=1` keeps all of them).
-- **≡ menu**: the GamePad screen (inset, full screen or hidden), the layout editor, button size,
+- **≡ menu**: the GamePad screen (inset, full screen, hidden or Wii U dual-screen landscape with TV and GamePad side by side), the layout editor, button size,
   opacity, camera speed, camera stick, combat buttons (auto, always or never), the performance
   overlay (frame rate, frame time and the longest frame, GPU time, memory, thermal state; works
   everywhere, LiveContainer too), Apple's Metal HUD (iOS shows it only with Developer Mode on, after
