@@ -153,8 +153,9 @@ void load_env_file(const std::string& path) {
 }
 
 - (void)setDrcMode:(int)m {
-    g_drc_mode = m % 3;
-    [NSUserDefaults.standardUserDefaults setInteger:m % 3 forKey:@"drcMode"];
+    int mode = ((m % 4) + 4) % 4;
+    g_drc_mode = mode;
+    [NSUserDefaults.standardUserDefaults setInteger:mode forKey:@"drcMode"];
     [UIView animateWithDuration:0.15 animations:^{ [self layoutGame]; }];
 }
 
