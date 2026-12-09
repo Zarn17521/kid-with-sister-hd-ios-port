@@ -32,7 +32,7 @@ using gfx::R;
 namespace {
 gfx::Screen* g_tv_screen = nullptr;
 gfx::Screen* g_drc_screen = nullptr;
-std::atomic<int> g_drc_mode{0};  // 0 inset, 1 full screen, 2 hidden
+std::atomic<int> g_drc_mode{3};  // 0 inset, 1 full screen, 2 hidden, 3 Wii U dual-screen
 std::string g_missing_game;      // why the game can't start (shown instead of it)
 
 bool file_exists(const std::string& p) {
@@ -149,7 +149,7 @@ void load_env_file(const std::string& path) {
     [root addSubview:self.controls];
 
     // GamePad layout of the last run
-    g_drc_mode = (int)[NSUserDefaults.standardUserDefaults integerForKey:@"drcMode"] % 3;
+    id savedDrcMode = [NSUserDefaults.standardUserDefaults objectForKey:@"drcMode"];\n    g_drc_mode = savedDrcMode ? (int)[savedDrcMode integerValue] % 4 : 3;
 }
 
 - (void)setDrcMode:(int)m {
@@ -162,29 +162,48 @@ void load_env_file(const std::string& path) {
     if (!self.tv) return;
     CGRect b = self.view.bounds;
     UIEdgeInsets safe = self.view.safeAreaInsets;
-    self.tv.frame = b;
-    self.controls.frame = b;
-    // test aid: WWHD_IOS_PREVIEW_ASPECT=2.22 lays the controls out in a box of that width:height
-    // ratio (a 20:9 phone in a squarer Simulator)
-    if (const char* pa = getenv("WWHD_IOS_PREVIEW_ASPECT"); pa && atof(pa) > 0) {
-        CGFloat h = std::min(b.size.height, b.size.width / atof(pa));
-        self.controls.frame = CGRectMake(0, std::round((b.size.height - h) / 2), b.size.width, h);
-        self.controls.layer.borderColor = UIColor.darkGrayColor.CGColor;
-        self.controls.layer.borderWidth = 1;
-    }
     int m = g_drc_mode.load();
+    CGRect tv = b;
     CGRect drc = CGRectZero;
-    if (m == 0) {
-        // top centre, a quarter of the width: clear of the shoulder buttons in the corners
+    if (m == 3) {
+        // Wii U dual-screen: two independently rendered 16:9 displays side by side.
+        // The TV view is slightly larger; both are vertically centred in landscape.
+        CGFloat h = b.size.height * 0.62;
+        CGFloat tvW = h * 854.0 / 480.0;
+        CGFloat drcH = h * 0.84;
+        CGFloat drcW = drcH * 854.0 / 480.0;
+        CGFloat gap = 12.0;
+        CGFloat total = tvW + gap + drcW;
+        if (total > b.size.width - 16.0) {
+            CGFloat scale = (b.size.width - 16.0) / total;
+            h *= scale; tvW *= scale; drcH *= scale; drcW *= scale; gap *= scale;
+            total = tvW + gap + drcW;
+        }
+        CGFloat x = std::round((b.size.width - total) / 2.0);
+        tv = CGRectMake(x, std::round((b.size.height - h) / 2.0), tvW, h);
+        drc = CGRectMake(std::round(x + tvW + gap), std::round((b.size.height - drcH) / 2.0), drcW, drcH);
+    } else if (m == 0) {
+        // Traditional inset GamePad picture.
         CGFloat w = std::round(b.size.width * 0.26), h = std::round(w * 480.0 / 854.0);
         drc = CGRectMake(std::round((b.size.width - w) / 2), std::max<CGFloat>(safe.top, 4), w, h);
     } else if (m == 1) {
         drc = b;
     }
+    self.tv.frame = tv;
+    self.controls.frame = m == 3 ? tv : b;
+    // test aid: WWHD_IOS_PREVIEW_ASPECT=2.22 lays controls out in a 20:9 box.
+    if (const char* pa = getenv("WWHD_IOS_PREVIEW_ASPECT"); pa && atof(pa) > 0 && m != 3) {
+        CGFloat h = std::min(b.size.height, b.size.width / atof(pa));
+        self.controls.frame = CGRectMake(0, std::round((b.size.height - h) / 2), b.size.width, h);
+        self.controls.layer.borderColor = UIColor.darkGrayColor.CGColor;
+        self.controls.layer.borderWidth = 1;
+    }
     self.drc.hidden = m == 2;
     if (m != 2) self.drc.frame = drc;
     if (g_drc_screen) g_drc_screen->visible = m != 2;
-    ios::set_touch_controls_drc_rect(self.controls, m == 2 ? CGRectZero : drc, m == 1);
+    // In dual-screen mode the touch layer belongs to the TV display only; GamePad touches
+    // are delivered directly to WWDrcView on the right.
+    ios::set_touch_controls_drc_rect(self.controls, CGRectZero, false);
     [self.view bringSubviewToFront:self.controls];
     ios::install_perf_overlay(self.view, self.controls);
 }
