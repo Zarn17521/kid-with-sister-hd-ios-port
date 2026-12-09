@@ -830,7 +830,7 @@ static NSInteger nearest(const std::vector<float>& v, float x) {
     auto add = [&](NSString* t, void (^h)(void)) {
         [a addAction:[UIAlertAction actionWithTitle:t style:UIAlertActionStyleDefault handler:^(UIAlertAction*) { h(); }]];
     };
-    NSArray* drcNames = @[ @"Inset", @"Full screen", @"Hidden" ];
+    NSArray* drcNames = @[ @"Inset", @"Full screen", @"Hidden", @"Dual screen (Wii U)" ];
     add([NSString stringWithFormat:@"GamePad screen: %@", drcNames[ios::drc_mode()]], ^{
         [self choose:@"GamePad screen" options:drcNames current:ios::drc_mode() apply:^(NSInteger i) {
             ios::set_drc_mode((int)i);
